@@ -115,7 +115,7 @@ function detalle(){const o=O(cur),d=D(cur),fs=o.forms;heredar(o);if(pg==='ficha'
  return h+barra()}
 
 function paint(){const w=document.getElementById('wr'),sx=w?w.scrollLeft:0,sy=w?w.scrollTop:0,py=scrollY;
- app.innerHTML=(!me?login():cur?detalle():me.rol==='supervisor'?admin():lista())+(cur?'':`<p class="mut" style="text-align:center;margin:24px 0 8px">Versión ${APP_VER}</p>`+(NATIVE&&!hayMedia()&&me&&me.rol!=='supervisor'&&!cur?'<div class="msg">Tu aplicación es una versión antigua y no puede guardar boletas en la galería. <a href="https://github.com/Suuzuaw/boletas-voicew/releases/latest" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Descarga la versión nueva</a> e instálala.</div>':''));if(cur&&me&&me.rol!=='supervisor'){const oo=O(cur);if(oo&&oo.est_srv==='suspendida')app.insertAdjacentHTML('afterbegin','<div class="msg">Boleta suspendida: '+esc(oo.motivo)+'</div>')}const n=document.getElementById('wr');if(n){n.scrollLeft=sx;n.scrollTop=sy}scrollTo(0,py)}
+ app.innerHTML=(!me?login():cur?detalle():me.rol==='supervisor'?admin():lista())+(cur?'':`<p class="mut" style="text-align:center;margin:24px 0 8px">Versión ${APP_VER}</p>`);if(cur&&me&&me.rol!=='supervisor'){const oo=O(cur);if(oo&&oo.est_srv==='suspendida')app.insertAdjacentHTML('afterbegin','<div class="msg">Boleta suspendida: '+esc(oo.motivo)+'</div>')}const n=document.getElementById('wr');if(n){n.scrollLeft=sx;n.scrollTop=sy}scrollTo(0,py)}
 
 function openEd(fl){const[k,,,,,t,l]=fl,d=D(cur),T=TY(t);ed=fl;sgs=0;let b='';
  if(T==='mat')b=`<div class="step"><button data-a="m-">−</button><input id="ei" type="number" inputmode="decimal" min="0" value="${d.m[l]||''}"><button data-a="m+">+</button></div>`;
@@ -194,13 +194,10 @@ async function exportar(){shots=[];msg='';const d=D(cur);
 function blob(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
 async function descargar(){const P=PLUGS(),id=O(cur).id,nom=s=>id+' '+s.n.replace(/[^\w áéíóúñÁÉÍÓÚÑ-]/g,'');msg='';
  if(NATIVE){
-  if(!hayMedia()){msg='La app instalada en este teléfono es una versión antigua y no puede guardar en la galería. Instala la versión nueva (enlace al pie de la lista de boletas). Mientras tanto se abre Compartir: elige "Guardar imagen".';paint();await compartir();return}
-  let paso='';
-  try{paso='ubicar la carpeta';const ap=(await P.Media.getAlbumsPath()).path,alb=ap+'/Boletas';
-   paso='crear el álbum';try{await P.Media.createAlbum({name:'Boletas'})}catch(e){}
-   paso='guardar la imagen';for(const s of shots)await P.Media.savePhoto({path:s.u,albumIdentifier:alb,fileName:nom(s)});
-   msg='✓ Boletas guardadas en tu galería, en el álbum "Boletas".';paint();return}
-  catch(e){msg='No se pudo guardar en la galería (al '+paso+': '+((e&&(e.message||e.errorMessage))||e)+'). Se abre Compartir: elige "Guardar imagen".';paint();await compartir();return}}
+  if(P&&P.Media){try{const ap=(await P.Media.getAlbumsPath()).path,alb=ap+'/Boletas';try{await P.Media.createAlbum({name:'Boletas'})}catch(e){}
+    for(const s of shots)await P.Media.savePhoto({path:s.u,albumIdentifier:alb,fileName:nom(s)});
+    msg='✓ Boletas guardadas en tu galería, en el álbum "Boletas".';paint();return}catch(e){}}
+  msg='No se pudo guardar directo en la galería. Se abre Compartir: elige "Guardar imagen".';paint();await compartir();return}
  for(const s of shots){const a=document.createElement('a');a.href=s.u;a.download=nom(s)+'.jpg';document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}
  msg='✓ Boletas descargadas.';paint()}
 async function compartir(){try{const P=PLUGS();if(P&&P.Share&&P.Filesystem){const u=[];for(const s of shots){const r=await P.Filesystem.writeFile({path:O(cur).id+' '+s.n+'.jpg',data:s.u.split(',')[1],directory:'CACHE'});u.push(r.uri)}await P.Share.share({files:u,title:O(cur).id});return}await navigator.share({files:shots.map(s=>new File([blob(s.u)],O(cur).id+' '+s.n+'.jpg',{type:'image/jpeg'})),title:O(cur).id})}catch(e){msg='No se pudo abrir Compartir aquí. Mantén presionada cada imagen para guardarla.';paint()}}
@@ -260,7 +257,7 @@ document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.client
 const endDrag=()=>{if(!drag)return;drag=null;save();paint()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('change',e=>{if(e.target.dataset.a==='who'){tec=e.target.value;paint()}});
-const APP_VER="1.25",CHANGES=["El botón \"Descargar boletas\" ahora avisa si la app instalada es antigua y, si falla, muestra en qué paso falló.", "Si tu app es antigua, te muestra el enlace para descargar la versión nueva."];
+const APP_VER="1.24",CHANGES=["El administrador puede agregar técnicos nuevos y cambiar sus contraseñas desde la pantalla de administrador."];
 const fmtDia=i=>new Date(i).toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const fmtHora=i=>new Date(i).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false});
 const fmtFH=i=>new Date(i).toLocaleString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -372,7 +369,7 @@ async function descargarExcel(){msg='Generando Excel…';paint();
  paint()}
 async function beat(){if(!me||me.rol==='supervisor'||Date.now()-lastBeat<60000)return;lastBeat=Date.now();
  try{let dv=localStorage.getItem('dev');if(!dv){dv=uid();localStorage.setItem('dev',dv)}
-  await SB.from('dispositivos').upsert({tecnico_id:me.id,device:dv,app_ver:APP_VER,plataforma:NATIVE?(hayMedia()?'apk':'apk-antiguo'):'web',ultimo_error:ERR||null,last_seen:new Date().toISOString()},{onConflict:'tecnico_id,device'})}catch(e){}}
+  await SB.from('dispositivos').upsert({tecnico_id:me.id,device:dv,app_ver:APP_VER,plataforma:NATIVE?'apk':'web',ultimo_error:ERR||null,last_seen:new Date().toISOString()},{onConflict:'tecnico_id,device'})}catch(e){}}
 function est(o){const b=Array.isArray(o.borradores)?o.borradores[0]:o.borradores;return (o.estado==='cerrada'||o.estado==='suspendida'||o.estado==='en_proceso')?o.estado:(o.estado_manual?'asignada':(b?'en_proceso':'asignada'))}
 function ult(o){const b=Array.isArray(o.borradores)?o.borradores[0]:o.borradores,c=Array.isArray(o.cierres)?o.cierres[0]:o.cierres,t=[b&&b.updated_at,c&&c.updated_at].filter(Boolean).sort().pop();return t?' · último cambio '+fmtFH(t):''}
 function fl(o){const f=o.fondos||{};return /^Instalación fibra/.test(o.etiqueta||'')?' · Azul '+(f.pex?'✓':'—')+' · Rojo '+(f.inst?'✓':'—'):''}
@@ -425,7 +422,6 @@ function dirty(d){const f=flat(d),ch={},ts={};for(const k in d._t)if(d._t[k]>(d.
 
 const CAP=(window.Capacitor&&window.Capacitor.registerPlugin)?window.Capacitor:(typeof capacitorExports!=='undefined'?capacitorExports.Capacitor:null),NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()),_pl={};
 function plug(n){if(!(n in _pl)){try{_pl[n]=CAP.registerPlugin(n)}catch(e){_pl[n]=null}}return _pl[n]}
-function hayMedia(){try{return !!(CAP&&CAP.isPluginAvailable&&CAP.isPluginAvailable('Media'))}catch(e){return false}}
 function PLUGS(){if(!NATIVE||!CAP.registerPlugin)return null;return {Share:plug('Share'),Filesystem:plug('Filesystem'),Media:plug('Media')}}
 function hid(d,dt){if(d._hy)return;const t=JSON.parse(JSON.stringify(dt));delete t._t;delete t._s;delete t._f;t.sync=true;t.estado='cerrada';
  const f=flat(t),cu=flat(d);d._t=d._t||{};d._f=d._f||{};d._s=d._s||{};
@@ -535,7 +531,7 @@ const admin=()=>{let h=`<div class="top row"><h1>Administrador</h1><span class="
  if(msg)h+=`<div class="msg">${msg}</div>`;
  if(UP.length){h+='<h3>Por asignar</h3>';UP.forEach((u,i)=>h+=`<div class="card" style="cursor:default"><div class="row"><b>${u.ot}</b><span class="mut">${u.label}${u.enlace?' · combo con '+u.enlace:''}</span></div><div>${esc(u.cliente)}</div><select data-up="${i}"><option value="">Elegir técnico…</option>${TEC.map(t=>`<option value="${t.id}"${u.tec===t.id?' selected':''}>${esc(t.nombre)}</option>`).join('')}</select></div>`);h+='<button class="btn" data-a="subir">Subir y asignar</button>'}
  h+='<h3>Técnicos</h3><div class="card" style="cursor:default">'+(TEC.length?TEC.map(t=>`<div class="row" style="margin-bottom:8px"><div><b>${esc(t.nombre)}</b><div class="mut">Usuario: ${esc(t.usuario||'—')}</div></div><button class="back" data-a="clave" data-id="${t.id}" data-n="${esc(t.nombre)}">Cambiar contraseña</button></div>`).join(''):'<div class="mut">Aún no hay técnicos.</div>')+'<button class="btn alt" data-a="tnew" style="margin-top:6px">Agregar técnico</button></div>';
- if(DEVS.length)h+='<h3>Teléfonos de los técnicos</h3><div class="card" style="cursor:default">'+TEC.map(t=>{const ds=DEVS.filter(x=>x.tecnico_id===t.id);return `<div style="margin-bottom:8px"><b>${esc(t.nombre)}</b>`+(ds.length?ds.map(x=>`<div class="mut">${x.plataforma==='apk'?'App':x.plataforma==='apk-antiguo'?'<b style="color:var(--red)">App antigua (sin galería)</b>':'Web'} · versión ${esc(x.app_ver||'?')}${x.app_ver!==APP_VER?' <b style="color:var(--red)">(desactualizada)</b>':''} · visto ${fmtFH(x.last_seen)}${x.ultimo_error?' · '+esc(x.ultimo_error):''}</div>`).join(''):'<div class="mut">Sin conexión registrada con esta versión</div>')+'</div>'}).join('')+'</div>';
+ if(DEVS.length)h+='<h3>Teléfonos de los técnicos</h3><div class="card" style="cursor:default">'+TEC.map(t=>{const ds=DEVS.filter(x=>x.tecnico_id===t.id);return `<div style="margin-bottom:8px"><b>${esc(t.nombre)}</b>`+(ds.length?ds.map(x=>`<div class="mut">${x.plataforma==='apk'?'App':'Web'} · versión ${esc(x.app_ver||'?')}${x.app_ver!==APP_VER?' <b style="color:var(--red)">(desactualizada)</b>':''} · visto ${fmtFH(x.last_seen)}${x.ultimo_error?' · '+esc(x.ultimo_error):''}</div>`).join(''):'<div class="mut">Sin conexión registrada con esta versión</div>')+'</div>'}).join('')+'</div>';
  h+='<h3>Boletas cargadas</h3>';if(!ADM.length)h+='<p class="mut">Todavía no hay boletas.</p>';
  let lk='';ADM.forEach(o=>{const t=TEC.find(x=>x.id===o.tecnico_id),k=o.asignada_en?dkey(o.asignada_en):'';if(k!==lk){lk=k;h+=`<h3>${k?fmtDia(o.asignada_en):'Sin fecha'}</h3>`}h+=`<div class="card" style="cursor:default"><div class="row"><b>${o.ot}</b>${chip(est(o))}</div><div>${esc(o.cliente||'')}</div><div class="mut">${esc(o.etiqueta||'')} · ${t?esc(t.nombre):'Sin técnico'}${fl(o)}${o.telefono?' · Tel. '+esc(o.telefono):' · Sin teléfono'}${ult(o)}${o.asignada_en?' · asignada a las '+fmtHora(o.asignada_en):''}</div>${o.estado==='suspendida'?`<div style="color:var(--red);margin-top:4px">Suspendida: ${esc(o.motivo_suspension||'')}</div>`:''} <div style="text-align:right"><button class="back" data-a="est" data-ot="${o.ot}" data-e="${est(o)}" data-m="${esc(o.motivo_suspension||'')}">Cambiar estado</button><button class="back" data-a="ver" data-ot="${o.ot}">Ver boleta</button><button class="back" data-a="tel" data-ot="${o.ot}" data-t="${o.telefono||''}">${o.telefono?'Cambiar teléfono':'Agregar teléfono'}</button><button class="back" data-a="chf" data-ot="${o.ot}" data-d="${o.asignada_en||''}">Cambiar fecha</button><button class="back" data-a="del" data-ot="${o.ot}" data-st="${o.estado}">Eliminar</button></div></div>`});
  return h};
