@@ -1,1 +1,1 @@
-{"ver": "1.25", "cambios": ["El botón \"Descargar boletas\" ahora avisa si la app instalada es antigua y, si falla, muestra en qué paso falló.", "Si tu app es antigua, te muestra el enlace para descargar la versión nueva."]}
+{"ver": "1.26", "cambios": ["El administrador puede dejar un comentario en cualquier boleta, y el técnico lo ve en su lista y en la boleta.", "Se quitaron de la ficha los datos Port, IDF, Pass, Up S, Down S, VPI y VCI: quedan Nodo, Tipo de IP, IP Subnet, Netmask y Gateway.", "Nuevo botón para elegir el tema: automático, claro u oscuro."]}
