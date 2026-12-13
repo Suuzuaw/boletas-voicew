@@ -263,7 +263,7 @@ document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.client
 const endDrag=()=>{if(!drag)return;drag=null;save();paint()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('change',e=>{if(e.target.dataset.a==='who'){tec=e.target.value;paint()}});
-const APP_VER="1.26",CHANGES=["El administrador puede dejar un comentario en cualquier boleta, y el técnico lo ve en su lista y en la boleta.", "Se quitaron de la ficha los datos Port, IDF, Pass, Up S, Down S, VPI y VCI: quedan Nodo, Tipo de IP, IP Subnet, Netmask y Gateway.", "Nuevo botón para elegir el tema: automático, claro u oscuro."];
+const APP_VER="1.27",CHANGES=["En la ficha vuelven a verse Up S y Down S junto a Nodo, Tipo de IP, IP Subnet, Netmask y Gateway."];
 const fmtDia=i=>new Date(i).toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const fmtHora=i=>new Date(i).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false});
 const fmtFH=i=>new Date(i).toLocaleString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -333,7 +333,7 @@ function fichaHTML(o,d,fs){const f=o.f||{},tn=telN(f.tel),wa=/^[67]\d{7}$/.test(
  h+=o.tipo==='baja'?(f.cable?`<div style="margin-top:8px">Cable instalado: <b>${f.cable} m</b></div>`:''):(f.dist?`<div style="margin-top:8px">Distancia de factibilidad: <b>${f.dist} m</b></div>`:'');
  if(f.plan)h+=`<div class="mut" style="margin-top:4px">${esc(f.plan)}</div>`;
  h+=`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${nd.nap?`<a class="lk" target="_blank" rel="noopener" href="${gmap(nd.nap)}">Ir al NAP</a>`:'<span class="lk dis">NAP sin ubicación</span>'}</div></div>`;
- {const AL=[['nodo','Nodo'],['tipoip','Tipo de IP'],['ipsubnet','IP Subnet'],['netmask','Netmask'],['gateway','Gateway']],ac=o.acc||{};
+ {const AL=[['ups','Up S'],['downs','Down S'],['nodo','Nodo'],['tipoip','Tipo de IP'],['ipsubnet','IP Subnet'],['netmask','Netmask'],['gateway','Gateway']],ac=o.acc||{};
   if(AL.some(([k])=>ac[k]))h+=`<div class="card" style="cursor:default"><div class="mut">Datos de acceso (boleta roja)</div><div class="g2" style="margin-top:6px">${AL.filter(([k])=>ac[k]).map(([k,l])=>`<button class="card" style="margin:0;padding:8px" data-a="cp" data-v="${esc(ac[k])}"><div class="mut" style="font-size:12px">${l}</div><b>${esc(ac[k])}</b></button>`).join('')}</div><div class="mut" style="margin-top:6px">Toca un dato para copiarlo.</div></div>`}
  if(BG[o.id+'|croquis'])h+=`<div class="card" style="cursor:default"><div class="mut">Croquis</div><img class="out" src="${BG[o.id+'|croquis']}" alt="Croquis"></div>`;
  return h+barra()}
