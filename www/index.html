@@ -73,7 +73,7 @@ try{DB=JSON.parse(localStorage.getItem('boletas_v2')||'{}')}catch(e){DB={}}
 function dedup(a){const m=new Map();a.forEach(o=>{const e=m.get(o.id);if(!e)m.set(o.id,o);else{if((o.forms||[]).length>(e.forms||[]).length)e.forms=o.forms;e.dbid=e.dbid||o.dbid;e.asig=e.asig||o.asig;e.f=e.f||o.f;e.acc=e.acc||o.acc;e.link=e.link||o.link;e.cliente=e.cliente||o.cliente}});return [...m.values()]}
 try{ORD=dedup(JSON.parse(localStorage.getItem('ord_v1')||'[]'));localStorage.setItem('ord_v1',JSON.stringify(ORD))}catch(e){ORD=[]}
 const persist=()=>{try{localStorage.setItem('boletas_v2',JSON.stringify(DB))}catch(e){}};
-const save=()=>{if(cur&&DB[cur])stamp(DB[cur]);persist();schedPush()};
+const save=()=>{if(cur&&DB[cur])stamp(DB[cur]);if(me&&me.rol==='supervisor')ADMD=true;persist();schedPush()};
 const D=id=>DB[id]||(DB[id]=base({m:{},mk:[],estado:'asignada',empresa:'Voicewave',tecnico:tec}));
 const O=id=>ORD.find(o=>o.id===id);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -214,12 +214,12 @@ function cerrar(){const o=O(cur),d=D(cur);msg='';if(o.est_srv==='suspendida'){ms
 
 document.addEventListener('click',e=>{
  const f=e.target.closest('.f');
- if(f&&cur){if(me.rol==='supervisor')return;const i0=f.dataset.i,fl=C[pg].F[+i0];let el=f;
+ if(f&&cur){const i0=f.dataset.i,fl=C[pg].F[+i0];let el=f;
   if(!sh.hidden){if(ed&&!pend&&!['x','sel'].includes(ed[5]))okEd();else closeEd();el=document.querySelector('.f[data-i="'+i0+'"]')||f}
   return fl[5]==='cq'?croq(e,el,fl):(fl[5]==='ck'||fl[5]==='cv')?tog(fl):openEd(fl)}
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=cur?D(cur):null,i=document.getElementById('ei');
  if(a==='open'){cur=b.dataset.id;pg='ficha';msg='';shots=[];tool='';sel=null;paint();scrollTo(0,0)}
- else if(a==='back'){cur=null;closeEd();if(me&&me.rol==='supervisor'){ORD=[];DB={};shots=[]}paint()}
+ else if(a==='back'){closeEd();cur=null;if(me&&me.rol==='supervisor'){const fin=()=>{ORD=[];DB={};shots=[];cargarAdmin().then(paint)};paint();autoDraft().then(fin,fin)}else paint()}
  else if(a==='tab'){pg=b.dataset.f;sel=null;paint()}
  else if(a==='z+'){zm=Math.min(4,zm+.6);paint()}else if(a==='z-'){zm=Math.max(1,zm-.6);paint()}
  else if(a==='tool'){tool=tool===b.dataset.s?'':b.dataset.s;sel=null;paint()}
@@ -253,8 +253,8 @@ document.addEventListener('click',e=>{
  else if(a==='chfok')cambiarFecha(b.dataset.ot,document.getElementById('nf').value);
  else if(a==='foto')document.getElementById('ffoto').click();
  else if(a==='cp'){try{navigator.clipboard.writeText(b.dataset.v)}catch(e){}const t=b.innerHTML;b.innerHTML='<b>Copiado ✓</b>';setTimeout(()=>{b.innerHTML=t},1200)}else if(a==='mdx')document.getElementById('md').hidden=true;else if(a==='mdok'){document.getElementById('md').hidden=true;try{localStorage.setItem('ver_seen',APP_VER)}catch(e){}}else if(a==='upd'){(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now())})()}else if(a==='imp')document.getElementById('fi').click();else if(a==='sync'){msg=navigator.onLine?'':'Sin conexión a internet.';paint();sync(true)}else if(a==='out'){rtStop();SB.auth.signOut();me=null;paint()}
- else if(a==='img')exportar();else if(a==='share')compartir();else if(a==='dl')descargar();else if(a==='tema'){const o=['auto','light','dark'];try{localStorage.setItem('tema',o[(o.indexOf(temaAct())+1)%3])}catch(e){}applyTema();paint()}else if(a==='ver')verBoleta(b.dataset.ot);else if(a==='close')cerrar()});
-document.addEventListener('pointerdown',e=>{const m=e.target.closest('.mk');if(!m||!cur||tool==='Borrar'||me.rol==='supervisor')return;
+ else if(a==='img')exportar();else if(a==='share')compartir();else if(a==='dl')descargar();else if(a==='ft'){ADMF=b.dataset.id||'';try{localStorage.setItem('admf',ADMF)}catch(e){}cargarAdmin().then(paint)}else if(a==='apush'){(async()=>{msg='Guardando cierre…';paint();try{await adminCierre(O(cur),D(cur));msg='✓ Cierre guardado: la boleta ya aparece en el Excel.'}catch(e){msg='No se pudo guardar el cierre: '+(e.message||e)}paint()})()}else if(a==='tema'){const o=['auto','light','dark'];try{localStorage.setItem('tema',o[(o.indexOf(temaAct())+1)%3])}catch(e){}applyTema();paint()}else if(a==='ver')verBoleta(b.dataset.ot);else if(a==='close')cerrar()});
+document.addEventListener('pointerdown',e=>{const m=e.target.closest('.mk');if(!m||!cur||tool==='Borrar')return;
  const f=m.closest('.f');drag={i:+m.dataset.mi,m,f,fl:C[pg].F[+f.dataset.i],mv:false,sx:e.clientX,sy:e.clientY};sel=drag.i;m.setPointerCapture(e.pointerId);e.preventDefault()});
 document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>5)drag.mv=true;if(!drag.mv)return;
  const r=drag.f.getBoundingClientRect(),fl=drag.fl,k=D(cur).mk[drag.i];
@@ -263,7 +263,7 @@ document.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.client
 const endDrag=()=>{if(!drag)return;drag=null;save();paint()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('change',e=>{if(e.target.dataset.a==='who'){tec=e.target.value;paint()}});
-const APP_VER="1.27",CHANGES=["En la ficha vuelven a verse Up S y Down S junto a Nodo, Tipo de IP, IP Subnet, Netmask y Gateway."];
+const APP_VER="1.28",CHANGES=["El administrador ve las boletas cargadas separadas por técnico, con un botón por cada uno.", "El administrador puede editar materiales, equipo, comentarios y demás datos de una boleta; los cambios llegan al teléfono del técnico y al Excel."];
 const fmtDia=i=>new Date(i).toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const fmtHora=i=>new Date(i).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false});
 const fmtFH=i=>new Date(i).toLocaleString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -343,7 +343,7 @@ function parseMaestro(tx){const rows=[],seen=new Set(),U='\\s+https?:\\/\\/(?:ww
  while((m=rs.exec(tx))){const odn=m[1].replace('-','').toUpperCase(),nap=m[2].toUpperCase(),k='N|'+odn+'|'+nap;if(seen.has(k))continue;seen.add(k);rows.push({tipo:'NAP',olt:null,odn,nap,lat:+m[3],lon:+m[4],descripcion:null})}
  return rows}
 
-const barra=()=>'<div class="bar"><div class="in">'+(shots.length?'<button class="btn alt" data-a="edit">Volver a editar</button>':'<button class="btn alt" data-a="img">Generar imagen</button>')+(me&&me.rol==='supervisor'?'':'<button class="btn" data-a="close">Cerrar boleta</button>')+'</div></div>';
+const barra=()=>'<div class="bar"><div class="in">'+(shots.length?'<button class="btn alt" data-a="edit">Volver a editar</button>':'<button class="btn alt" data-a="img">Generar imagen</button>')+(me&&me.rol==='supervisor'?((DB[cur]&&DB[cur].estado==='cerrada')?'<button class="btn" data-a="apush">Guardar cierre</button>':''):'<button class="btn" data-a="close">Cerrar boleta</button>')+'</div></div>';
 let SIN=[];
 async function sinAzul(){msg='';try{SIN=((await Q(SB.from('ordenes').select('ot,fondos,croquis_path').eq('tipo','instalacion').neq('estado','cerrada'))).data||[]).filter(o=>!(o.fondos&&(o.fondos.pex||o.fondos.pexT||o.fondos.axs)));
   if(!SIN.length){msg='No hay boletas de instalación sin la boleta azul.';paint();return}
@@ -441,11 +441,11 @@ function hid(d,dt){if(d._hy)return;const t=JSON.parse(JSON.stringify(dt));delete
 let pushT=null;function schedPush(){clearTimeout(pushT);pushT=setTimeout(autoDraft,700)}
 let rtT=null,rtCh=null,rtK='';
 function rtKick(k){rtK=k==='o'?'o':(rtK||'d');clearTimeout(rtT);rtT=setTimeout(()=>{const kk=rtK;rtK='';if(!me)return;
- if(me.rol==='supervisor'){if(!cur&&document.getElementById('md').hidden)cargarAdmin().then(paint)}else if(kk==='o')sync();else autoDraft()},350)}
+ if(me.rol==='supervisor'){if(ORD.length&&cur)autoDraft();else if(!cur&&document.getElementById('md').hidden)cargarAdmin().then(paint)}else if(kk==='o')sync();else autoDraft()},350)}
 function rtStart(){if(!me||rtCh)return;try{rtCh=SB.channel('cambios').on('postgres_changes',{event:'*',schema:'public',table:'borradores'},()=>rtKick('d')).on('postgres_changes',{event:'*',schema:'public',table:'ordenes'},()=>rtKick('o')).subscribe()}catch(e){rtCh=null}}
 function rtStop(){if(rtCh){try{SB.removeChannel(rtCh)}catch(e){}rtCh=null}}
 async function verBoleta(ot){msg='Cargando boleta…';paint();
- try{const r=(await Q(SB.from('ordenes').select('id,ot,tipo,cliente,etiqueta,fondos,telefono,direccion,olt,odn,nap,po,plan_velocidad,distancia_factibilidad,cable_instalado_asignado,croquis_path,datos_tecnicos,asignada_en,borradores(datos),cierres(datos)').eq('ot',ot).maybeSingle())).data;
+ try{const r=(await Q(SB.from('ordenes').select('id,ot,tipo,cliente,etiqueta,fondos,telefono,direccion,olt,odn,nap,po,plan_velocidad,distancia_factibilidad,cable_instalado_asignado,croquis_path,datos_tecnicos,asignada_en,tecnico_id,borradores(datos,ts),cierres(datos)').eq('ot',ot).maybeSingle())).data;
   if(!r){msg='No se encontró la boleta.';paint();return}
   const ord=['pex','pexT','axs','inst','baja','bajaT'],forms=Object.keys(r.fondos||{}).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)),
    rd=async pth=>{const b=(await Q(SB.storage.from('boletas').download(pth))).data;return new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})};
@@ -454,7 +454,8 @@ async function verBoleta(ot){msg='Cargando boleta…';paint();
   if(ci&&ci.datos){const t=JSON.parse(JSON.stringify(ci.datos));delete t._t;delete t._s;delete t._f;Object.assign(d,t)}
   if(bo&&bo.datos)for(const k in bo.datos)setKey(d,k,bo.datos[k]);
   if(!d.m)d.m={};if(!d.mk)d.mk=[];
-  ORD=[{id:ot,tipo:String(r.tipo).startsWith('baja')?'baja':'instalacion',label:r.etiqueta||'',cliente:r.cliente||'',forms,dbid:r.id,asig:r.asignada_en,link:(r.datos_tecnicos||{}).enlace||'',acc:r.datos_tecnicos,f:{dir:r.direccion,tel:r.telefono,olt:r.olt,odn:r.odn,nap:r.nap,po:r.po,plan:r.plan_velocidad,dist:r.distancia_factibilidad,cable:r.cable_instalado_asignado}}];
+  {const f0=flat(d);d._t={};d._f={};d._s=Object.assign({},(bo&&bo.ts)||{});for(const k in f0)d._f[k]=hash(canon(f0[k]))}
+  ORD=[{id:ot,tecId:r.tecnico_id,tipo:String(r.tipo).startsWith('baja')?'baja':'instalacion',label:r.etiqueta||'',cliente:r.cliente||'',forms,dbid:r.id,asig:r.asignada_en,link:(r.datos_tecnicos||{}).enlace||'',acc:r.datos_tecnicos,f:{dir:r.direccion,tel:r.telefono,olt:r.olt,odn:r.odn,nap:r.nap,po:r.po,plan:r.plan_velocidad,dist:r.distancia_factibilidad,cable:r.cable_instalado_asignado}}];
   try{if(r.odn)await nodos([r.odn])}catch(e){}
   DB={};DB[ot]=d;cur=ot;pg='ficha';shots=[];msg='';sel=null;paint();scrollTo(0,0)}
  catch(e){msg='No se pudo abrir la boleta: '+(e.message||e);paint()}}
@@ -467,10 +468,27 @@ async function draftSync(){let chg=false;const live=ORD.filter(o=>o.dbid);live.f
  for(const r of rows){if(r.updated_at>mx)mx=r.updated_at;const o=live.find(x=>x.dbid===r.orden_id);if(o&&applyRemote(D(o.id),r)&&o.id===cur)chg=true}
  if(mx&&mx!==since){try{localStorage.setItem('bp',new Date(new Date(mx).getTime()-5000).toISOString())}catch(e){}}
  persist();return chg}
-async function autoDraft(){if(!me||me.rol==='supervisor'||!navigator.onLine)return;if(syncing){again=true;return}syncing=true;let chg=false;
- try{chg=await draftSync()}catch(e){}finally{syncing=false;if(again){again=false;setTimeout(sync,300)}}
+async function pushCierre(o,d,tecId,ids,cerrar){
+   const id=o.dbid;
+   const dt={...d};for(const k of ['firma','firmaT','firmaW'])for(const z of ['','S'])delete dt[k+z];delete dt._t;delete dt._s;delete dt._f;delete dt._hy;
+   await Q(SB.from('cierres').upsert({orden_id:id,empresa:d.empresa,tecnico_id:tecId,tecnico_2:d.tecnico2||null,fecha_ejecucion:d.fecha||null,hora_inicio:d.hi||null,hora_fin:d.hf||null,distancia_cable_texto:d.dist||null,potencia_nap:nu(d.pNap),potencia_usuario:nu(d.pUsu),postes_utilizados:nu(d.postes),postes_equipados:nu(d.postesEq),apoyo_mensajero:nu(d.mensajero),observacion:d.obs||d.nota||d.obsF||null,nombre_cliente:d.cliente||null,motivo_sin_firma:d.motivo||null,ruta_mod_olt:d.rOlt||null,ruta_mod_odn:d.rOdn||null,ruta_mod_nap:d.rNap||null,ruta_mod_po:d.rPo||null,datos:dt}));
+   await Q(SB.from('materiales_usados').delete().eq('orden_id',id));
+   const mu=Object.keys(d.m).filter(k=>ids[k]).map(k=>({orden_id:id,material_id:ids[k],cantidad:d.m[k]}));if(mu.length)await Q(SB.from('materiales_usados').insert(mu));
+   await Q(SB.from('equipos').delete().eq('orden_id',id));const eq=[];
+   if(o.tipo==='baja'){if(d.onu)eq.push({orden_id:id,sentido:'instalado',tipo:'ONU',serie:d.onu});if(d.stb)eq.push({orden_id:id,sentido:'instalado',tipo:'STB',serie:d.stb});
+    for(let i=0;i<5;i++)if(d['mod'+i]||d['rec'+i])eq.push({orden_id:id,sentido:'recuperado',modelo:d['mod'+i]||null,serie:d['rec'+i]||null});
+    await Q(SB.from('bajas_detalle').upsert({orden_id:id,cable_recuperado:nu(d.cabR),tensores_recuperados:nu(d.tens),conectores_recuperados:nu(d.conec),postes_liberados:nu(d.postesL)}))}
+   else if(d.mo||d.se||d.af)eq.push({orden_id:id,sentido:'instalado',tipo:d.mo||null,modelo:d.mo||null,serie:d.se||null,activo_fijo:d.af||null});
+   for(let r=0;r<4;r++)if(d['am'+r]||d['as'+r]||d['aa'+r])eq.push({orden_id:id,sentido:'instalado',tipo:'Axs+',modelo:d['am'+r]||null,serie:d['as'+r]||null,activo_fijo:d['aa'+r]||null});
+   if(eq.length)await Q(SB.from('equipos').insert(eq));
+   if(cerrar)await Q(SB.from('ordenes').update({estado:'cerrada',estado_manual:false}).eq('id',id));}
+async function adminCierre(o,d){const ids={};((await Q(SB.from('materiales_catalogo').select('id,nombre'))).data||[]).forEach(c=>ids[c.nombre]=c.id);await pushCierre(o,d,o.tecId||null,ids,false)}
+async function autoDraft(){if(!me||(me.rol==='supervisor'&&!ORD.length)||!navigator.onLine)return;if(syncing){again=true;return}syncing=true;let chg=false;
+ try{chg=await draftSync()}catch(e){}
+ if(me.rol==='supervisor'&&ADMD){ADMD=false;const o=ORD[0],d=o&&D(o.id);if(d&&d.estado==='cerrada'){try{await adminCierre(o,d)}catch(e){msg='No se pudo actualizar el cierre: '+(e.message||e)}}}
+ syncing=false;if(again){again=false;setTimeout(me&&me.rol==='supervisor'?autoDraft:sync,300)}
  if(chg&&cur&&sh.hidden){sel=null;paint()}}
-let UP=[],TEC=[],ADM=[],NN=0,syncing=false,again=false,ERR='',DEVS=[],lastBeat=0;
+let UP=[],TEC=[],ADM=[],NN=0,syncing=false,again=false,ERR='',DEVS=[],lastBeat=0,ADMD=false,CNT={},CNTT=0,ADMF=(()=>{try{return localStorage.getItem('admf')||''}catch(e){return ''}})();
 async function guardarTel(ot,v){document.getElementById('md').hidden=true;let n=String(v||'').replace(/\D/g,'');if(n.startsWith('591'))n=n.slice(3);n=n.replace(/^0+/,'');
  if(n.length<7||n.length>8){msg='Número no válido: debe tener 7 u 8 dígitos.';paint();return}
  try{await Q(SB.from('ordenes').update({telefono:n}).eq('ot',ot));msg='✓ Teléfono guardado. El técnico lo verá al sincronizar.';await cargarAdmin()}
@@ -530,7 +548,8 @@ async function leer(files){msg='Leyendo PDF…';paint();pdfjsLib.GlobalWorkerOpt
  catch(e){msg='No se pudo leer el PDF.'}
  paint()}
 async function cargarAdmin(){try{TEC=(await Q(SB.from('tecnicos').select('id,nombre,usuario').eq('rol','tecnico').eq('activo',true).order('nombre'))).data||[];
- ADM=(await Q(SB.from('ordenes').select('ot,cliente,etiqueta,estado,tecnico_id,asignada_en,fondos,telefono,motivo_suspension,estado_manual,comentario_admin,borradores(updated_at),cierres(updated_at)').not('tecnico_id','is',null).order('asignada_en',{ascending:false}).limit(200))).data||[];NN=(await SB.from('red_nodos').select('id',{count:'exact',head:true})).count||0;DEVS=((await SB.from('dispositivos').select('tecnico_id,device,app_ver,plataforma,ultimo_error,last_seen').order('last_seen',{ascending:false})).data)||[];try{localStorage.setItem('last_sync',new Date().toISOString())}catch(e){}}catch(e){msg='No se pudo actualizar la lista.'}}
+ let q=SB.from('ordenes').select('ot,cliente,etiqueta,estado,tecnico_id,asignada_en,fondos,telefono,motivo_suspension,estado_manual,comentario_admin,borradores(updated_at),cierres(updated_at)').not('tecnico_id','is',null);if(ADMF)q=q.eq('tecnico_id',ADMF);ADM=(await Q(q.order('asignada_en',{ascending:false}).limit(200))).data||[];
+ try{const rr=(await SB.from('ordenes').select('tecnico_id').not('tecnico_id','is',null).limit(5000)).data||[];CNT={};rr.forEach(x=>CNT[x.tecnico_id]=(CNT[x.tecnico_id]||0)+1);CNTT=rr.length}catch(e){}NN=(await SB.from('red_nodos').select('id',{count:'exact',head:true})).count||0;DEVS=((await SB.from('dispositivos').select('tecnico_id,device,app_ver,plataforma,ultimo_error,last_seen').order('last_seen',{ascending:false})).data)||[];try{localStorage.setItem('last_sync',new Date().toISOString())}catch(e){}}catch(e){msg='No se pudo actualizar la lista.'}}
 async function subir(){msg='Subiendo…';paint();let n=0;
  try{for(const u of UP){if(!u.tec)continue;const fondos={};
   if(u.forms.baja&&/B$/.test(u.ot)){const bs=u.ot.replace(/B$/,''),b=(await Q(SB.from('ordenes').select('etiqueta').eq('ot',bs).maybeSingle())).data;if(b&&/^Traslado externo/.test(b.etiqueta||''))convBajaUP(u,{ot:bs,label:b.etiqueta})}
@@ -548,7 +567,7 @@ const admin=()=>{let h=`<div class="top row"><h1>Administrador</h1><span class="
  if(UP.length){h+='<h3>Por asignar</h3>';UP.forEach((u,i)=>h+=`<div class="card" style="cursor:default"><div class="row"><b>${u.ot}</b><span class="mut">${u.label}${u.enlace?' · combo con '+u.enlace:''}</span></div><div>${esc(u.cliente)}</div><select data-up="${i}"><option value="">Elegir técnico…</option>${TEC.map(t=>`<option value="${t.id}"${u.tec===t.id?' selected':''}>${esc(t.nombre)}</option>`).join('')}</select></div>`);h+='<button class="btn" data-a="subir">Subir y asignar</button>'}
  h+='<h3>Técnicos</h3><div class="card" style="cursor:default">'+(TEC.length?TEC.map(t=>`<div class="row" style="margin-bottom:8px"><div><b>${esc(t.nombre)}</b><div class="mut">Usuario: ${esc(t.usuario||'—')}</div></div><button class="back" data-a="clave" data-id="${t.id}" data-n="${esc(t.nombre)}">Cambiar contraseña</button></div>`).join(''):'<div class="mut">Aún no hay técnicos.</div>')+'<button class="btn alt" data-a="tnew" style="margin-top:6px">Agregar técnico</button></div>';
  if(DEVS.length)h+='<h3>Teléfonos de los técnicos</h3><div class="card" style="cursor:default">'+TEC.map(t=>{const ds=DEVS.filter(x=>x.tecnico_id===t.id);return `<div style="margin-bottom:8px"><b>${esc(t.nombre)}</b>`+(ds.length?ds.map(x=>`<div class="mut">${x.plataforma==='apk'?'App':x.plataforma==='apk-antiguo'?'<b style="color:var(--red)">App antigua (sin galería)</b>':'Web'} · versión ${esc(x.app_ver||'?')}${x.app_ver!==APP_VER?' <b style="color:var(--red)">(desactualizada)</b>':''} · visto ${fmtFH(x.last_seen)}${x.ultimo_error?' · '+esc(x.ultimo_error):''}</div>`).join(''):'<div class="mut">Sin conexión registrada con esta versión</div>')+'</div>'}).join('')+'</div>';
- h+='<h3>Boletas cargadas</h3>';if(!ADM.length)h+='<p class="mut">Todavía no hay boletas.</p>';
+ h+='<h3>Boletas cargadas</h3><div class="tb">'+[['','Todos',CNTT]].concat(TEC.map(t=>[t.id,t.nombre,CNT[t.id]||0])).map(([id,n,c])=>`<button class="${ADMF===id?'on':''}" data-a="ft" data-id="${id}">${esc(n)} (${c})</button>`).join('')+'</div>';if(!ADM.length)h+='<p class="mut">Todavía no hay boletas.</p>';
  let lk='';ADM.forEach(o=>{const t=TEC.find(x=>x.id===o.tecnico_id),k=o.asignada_en?dkey(o.asignada_en):'';if(k!==lk){lk=k;h+=`<h3>${k?fmtDia(o.asignada_en):'Sin fecha'}</h3>`}h+=`<div class="card" style="cursor:default"><div class="row"><b>${o.ot}</b>${chip(est(o))}</div><div>${esc(o.cliente||'')}</div><div class="mut">${esc(o.etiqueta||'')} · ${t?esc(t.nombre):'Sin técnico'}${fl(o)}${o.telefono?' · Tel. '+esc(o.telefono):' · Sin teléfono'}${ult(o)}${o.asignada_en?' · asignada a las '+fmtHora(o.asignada_en):''}</div>${o.estado==='suspendida'?`<div style="color:var(--red);margin-top:4px">Suspendida: ${esc(o.motivo_suspension||'')}</div>`:''}${o.comentario_admin?`<div style="color:var(--wn);margin-top:4px">Comentario: ${esc(o.comentario_admin)}</div>`:''} <div style="text-align:right"><button class="back" data-a="com" data-ot="${o.ot}" data-c="${esc(o.comentario_admin||'')}">${o.comentario_admin?'Editar comentario':'Comentario'}</button><button class="back" data-a="est" data-ot="${o.ot}" data-e="${est(o)}" data-m="${esc(o.motivo_suspension||'')}">Cambiar estado</button><button class="back" data-a="ver" data-ot="${o.ot}">Ver boleta</button><button class="back" data-a="tel" data-ot="${o.ot}" data-t="${o.telefono||''}">${o.telefono?'Cambiar teléfono':'Agregar teléfono'}</button><button class="back" data-a="chf" data-ot="${o.ot}" data-d="${o.asignada_en||''}">Cambiar fecha</button><button class="back" data-a="del" data-ot="${o.ot}" data-st="${o.estado}">Eliminar</button></div></div>`});
  return h};
 let PRG={on:false,force:false,total:0,done:0,bytes:0,pct:0,label:''};
@@ -584,19 +603,7 @@ const Q=async p=>{const r=await p;if(r.error)throw r.error;return r};
 async function sync(manual){if(!me||me.rol==='supervisor'||!navigator.onLine)return;if(syncing){again=true;return}syncing=true;ERR='';PRG.force=manual===true||!ORD.length;if(PRG.force)progOn('Sincronizando',3);
  try{try{await pull()}catch(e){ERR='Recibir boletas: '+(e.message||e)}if(PRG.on)setP(92,'Sincronizando cambios…');try{if(await draftSync()&&cur&&sh.hidden){sel=null;paint()}}catch(e){ERR=ERR||'Guardar cambios: '+(e.message||e)}const ids={};((await Q(SB.from('materiales_catalogo').select('id,nombre'))).data||[]).forEach(c=>ids[c.nombre]=c.id);
   for(const o of ORD){const d=D(o.id);if(d.estado!=='cerrada'||d.sync)continue;try{
-   const id=o.dbid;if(!id)continue;
-   const dt={...d};for(const k of ['firma','firmaT','firmaW'])for(const z of ['','S'])delete dt[k+z];delete dt._t;delete dt._s;delete dt._f;
-   await Q(SB.from('cierres').upsert({orden_id:id,empresa:d.empresa,tecnico_id:me.id,tecnico_2:d.tecnico2||null,fecha_ejecucion:d.fecha||null,hora_inicio:d.hi||null,hora_fin:d.hf||null,distancia_cable_texto:d.dist||null,potencia_nap:nu(d.pNap),potencia_usuario:nu(d.pUsu),postes_utilizados:nu(d.postes),postes_equipados:nu(d.postesEq),apoyo_mensajero:nu(d.mensajero),observacion:d.obs||d.nota||d.obsF||null,nombre_cliente:d.cliente||null,motivo_sin_firma:d.motivo||null,ruta_mod_olt:d.rOlt||null,ruta_mod_odn:d.rOdn||null,ruta_mod_nap:d.rNap||null,ruta_mod_po:d.rPo||null,datos:dt}));
-   await Q(SB.from('materiales_usados').delete().eq('orden_id',id));
-   const mu=Object.keys(d.m).filter(k=>ids[k]).map(k=>({orden_id:id,material_id:ids[k],cantidad:d.m[k]}));if(mu.length)await Q(SB.from('materiales_usados').insert(mu));
-   await Q(SB.from('equipos').delete().eq('orden_id',id));const eq=[];
-   if(o.tipo==='baja'){if(d.onu)eq.push({orden_id:id,sentido:'instalado',tipo:'ONU',serie:d.onu});if(d.stb)eq.push({orden_id:id,sentido:'instalado',tipo:'STB',serie:d.stb});
-    for(let i=0;i<5;i++)if(d['mod'+i]||d['rec'+i])eq.push({orden_id:id,sentido:'recuperado',modelo:d['mod'+i]||null,serie:d['rec'+i]||null});
-    await Q(SB.from('bajas_detalle').upsert({orden_id:id,cable_recuperado:nu(d.cabR),tensores_recuperados:nu(d.tens),conectores_recuperados:nu(d.conec),postes_liberados:nu(d.postesL)}))}
-   else if(d.mo||d.se||d.af)eq.push({orden_id:id,sentido:'instalado',tipo:d.mo||null,modelo:d.mo||null,serie:d.se||null,activo_fijo:d.af||null});
-   for(let r=0;r<4;r++)if(d['am'+r]||d['as'+r]||d['aa'+r])eq.push({orden_id:id,sentido:'instalado',tipo:'Axs+',modelo:d['am'+r]||null,serie:d['as'+r]||null,activo_fijo:d['aa'+r]||null});
-   if(eq.length)await Q(SB.from('equipos').insert(eq));
-   await Q(SB.from('ordenes').update({estado:'cerrada',estado_manual:false}).eq('id',id));d.sync=true;save()}catch(e){ERR=ERR||'Enviar '+o.id+': '+(e.message||e)}}
+   if(!o.dbid)continue;await pushCierre(o,d,me.id,ids,true);d.sync=true;save()}catch(e){ERR=ERR||'Enviar '+o.id+': '+(e.message||e)}}
   if(!cur)msg=ERR?'Sincronización incompleta. '+ERR:'';if(!ERR)try{localStorage.setItem('last_sync',new Date().toISOString())}catch(e){}}catch(e){msg='No se pudo sincronizar todavía. Se reintentará cuando haya internet.'}finally{syncing=false;beat();if(PRG.on){setP(100,ERR?'Terminó con avisos':'Listo');setTimeout(progOff,800)}if(again){again=false;setTimeout(sync,300)}}
  if(!cur)paint()}
 document.addEventListener('change',e=>{if(e.target.id==='ne'){const nm=document.getElementById('nm');if(nm)nm.style.display=e.target.value==='suspendida'?'block':'none'}else if(e.target.id==='fi'){leer(e.target.files);e.target.value=''}else if(e.target.id==='fm'){maestro(e.target.files[0]);e.target.value=''}else if(e.target.id==='fr'){rojo(e.target.files);e.target.value=''}else if(e.target.id==='ffoto'){fotoFirma(e.target.files[0])}else if(e.target.dataset.up!==undefined){const u=UP[+e.target.dataset.up];u.tec=e.target.value;UP.forEach(x=>{if(x!==u&&!x.tec&&(x.enlace===u.ot||u.enlace===x.ot))x.tec=u.tec});paint()}});

@@ -1,1 +1,1 @@
-{"ver": "1.27", "cambios": ["En la ficha vuelven a verse Up S y Down S junto a Nodo, Tipo de IP, IP Subnet, Netmask y Gateway."]}
+{"ver": "1.28", "cambios": ["El administrador ve las boletas cargadas separadas por técnico, con un botón por cada uno.", "El administrador puede editar materiales, equipo, comentarios y demás datos de una boleta; los cambios llegan al teléfono del técnico y al Excel."]}
